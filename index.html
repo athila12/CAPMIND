@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CapMinds – Appointment Scheduler</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* =============================================
+   CSS RESET & VARIABLES
+   ============================================= */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --red:#D93025;
+  --red-light:#FDE8E7;
+  --blue:#1A73E8;
+  --blue-light:#E8F0FE;
+  --green:#0F9D58;
+  --green-light:#E6F4EA;
+  --orange:#F9AB00;
+  --gray-50:#F8F9FA;
+  --gray-100:#F1F3F4;
+  --gray-200:#E8EAED;
+  --gray-300:#DADCE0;
+  --gray-400:#BDC1C6;
+  --gray-600:#80868B;
+  --gray-700:#5F6368;
+  --gray-800:#3C4043;
+  --gray-900:#202124;
+  --white:#FFFFFF;
+  --shadow-sm:0 1px 2px rgba(0,0,0,0.05);
+  --shadow-md:0 4px 12px rgba(0,0,0,0.10);
+  --shadow-lg:0 8px 32px rgba(0,0,0,0.14);
+  --radius-sm:6px;
+  --radius-md:10px;
+  --radius-lg:14px;
+  --sidebar-width:220px;
+  --header-h:60px;
+  --font:'DM Sans',sans-serif;
+}
+body{font-family:var(--font);background:var(--gray-50);color:var(--gray-900);min-height:100vh;font-size:14px}
+button{font-family:var(--font);cursor:pointer;border:none;background:none}
+input,select,textarea{font-family:var(--font)}
+
+/* =============================================
+   LAYOUT
+   ============================================= */
+#app{display:flex;min-height:100vh}
+
+/* --- Sidebar --- */
+#sidebar{
+  width:var(--sidebar-width);
+  background:var(--white);
+  border-right:1px solid var(--gray-200);
+  display:flex;
+  flex-direction:column;
+  position:fixed;
+  top:0;left:0;
+  height:100vh;
+  z-index:200;
+  transition:transform .3s ease;
+}
+.sidebar-logo{
+  display:flex;align-items:center;gap:8px;
+  padding:16px 20px;
+  border-bottom:1px solid var(--gray-200);
+  min-height:var(--header-h);
+}
+.sidebar-logo .logo-icon{
+  width:32px;height:32px;
+  background:var(--red);
+  border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+}
+.sidebar-logo .logo-icon svg{fill:white;width:18px;height:18px}
+.sidebar-logo .logo-text{font-weight:600;font-size:15px;color:var(--gray-900)}
+.sidebar-logo .logo-text span{color:var(--red)}
+
+.sidebar-nav{flex:1;padding:12px 0}
+.nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 20px;
+  color:var(--gray-700);
+  font-size:13.5px;font-weight:500;
+  border-radius:0 24px 24px 0;
+  margin-right:12px;
+  cursor:pointer;
+  transition:background .15s,color .15s;
+}
+.nav-item:hover{background:var(--gray-100)}
+.nav-item.active{background:var(--blue-light);color:var(--blue)}
+.nav-item svg{width:18px;height:18px;flex-shrink:0}
+
+/* --- Main --- */
+#main{
+  margin-left:var(--sidebar-width);
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  min-height:100vh;
+}
+
+/* --- Header --- */
+#header{
+  height:var(--header-h);
+  background:var(--white);
+  border-bottom:1px solid var(--gray-200);
+  display:flex;align-items:center;
+  padding:0 24px;
+  gap:16px;
+  position:sticky;top:0;z-index:100;
+}
+.header-title{font-size:16px;font-weight:600;flex:1}
+.btn-book{
+  background:var(--red);
+  color:white;
+  font-size:13px;font-weight:600;
+  padding:9px 18px;
+  border-radius:var(--radius-sm);
+  display:flex;align-items:center;gap:7px;
+  transition:background .15s,transform .1s;
+  white-space:nowrap;
+}
+.btn-book:hover{background:#C1271F}
+.btn-book:active{transform:scale(.97)}
+.btn-book svg{width:15px;height:15px}
+.hamburger{
+  display:none;
+  flex-direction:column;gap:4px;padding:6px;border-radius:6px;
+  cursor:pointer;
+}
+.hamburger span{display:block;width:20px;height:2px;background:var(--gray-700);border-radius:2px;transition:.2s}
+
+/* --- Content --- */
+#content{flex:1;padding:24px;display:flex;flex-direction:column;gap:20px}
+
+/* =============================================
+   SEARCH & FILTER BAR
+   ============================================= */
+#filters{
+  background:var(--white);
+  border:1px solid var(--gray-200);
+  border-radius:var(--radius-md);
+  padding:14px 16px;
+  display:flex;align-items:center;flex-wrap:wrap;gap:10px;
+}
+.search-box{
+  position:relative;flex:1;min-width:160px;
+}
+.search-box svg{
+  position:absolute;left:10px;top:50%;transform:translateY(-50%);
+  width:16px;height:16px;color:var(--gray-600);
+}
+.search-box input{
+  width:100%;padding:8px 10px 8px 34px;
+  border:1px solid var(--gray-300);border-radius:var(--radius-sm);
+  font-size:13px;color:var(--gray-900);
+  transition:border .15s;outline:none;
+  background:var(--gray-50);
+}
+.search-box input:focus{border-color:var(--blue);background:white}
+.filter-date{
+  display:flex;align-items:center;gap:8px;
+}
+.filter-date label{font-size:12px;font-weight:500;color:var(--gray-600);white-space:nowrap}
+.filter-date input[type="date"]{
+  padding:7px 10px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);
+  font-size:13px;color:var(--gray-900);outline:none;background:var(--gray-50);
+  transition:border .15s;
+}
+.filter-date input[type="date"]:focus{border-color:var(--blue);background:white}
+.btn-clear-filter{
+  font-size:12px;color:var(--red);font-weight:500;
+  padding:6px 10px;border-radius:var(--radius-sm);
+  border:1px solid var(--red-light);background:var(--red-light);
+  transition:background .15s;
+}
+.btn-clear-filter:hover{background:#FCD0CE}
+
+/* =============================================
+   CALENDAR
+   ============================================= */
+#calendar-section{
+  background:var(--white);
+  border:1px solid var(--gray-200);
+  border-radius:var(--radius-md);
+  overflow:hidden;
+}
+.cal-header{
+  display:flex;align-items:center;gap:10px;
+  padding:14px 18px;
+  border-bottom:1px solid var(--gray-200);
+}
+.cal-header .cal-nav-btn{
+  width:32px;height:32px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--gray-700);transition:background .15s;
+}
+.cal-header .cal-nav-btn:hover{background:var(--gray-100)}
+.cal-title{font-size:15px;font-weight:600;flex:1;color:var(--gray-900)}
+.btn-today{
+  font-size:12px;font-weight:500;
+  padding:6px 12px;border-radius:var(--radius-sm);
+  border:1px solid var(--gray-300);color:var(--gray-700);
+  transition:background .15s;
+}
+.btn-today:hover{background:var(--gray-100)}
+.view-toggle{display:flex;border:1px solid var(--gray-300);border-radius:var(--radius-sm);overflow:hidden}
+.view-btn{
+  font-size:12px;font-weight:500;padding:5px 12px;color:var(--gray-600);
+  transition:background .15s,color .15s;
+}
+.view-btn.active{background:var(--blue);color:white}
+
+/* Calendar grid */
+.cal-days-header{
+  display:grid;grid-template-columns:repeat(7,1fr);
+  border-bottom:1px solid var(--gray-200);
+}
+.cal-day-name{
+  text-align:center;padding:8px 0;
+  font-size:12px;font-weight:600;color:var(--gray-600);
+  text-transform:uppercase;letter-spacing:.5px;
+}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr)}
+.cal-cell{
+  min-height:90px;
+  border-right:1px solid var(--gray-100);
+  border-bottom:1px solid var(--gray-100);
+  padding:6px;
+  cursor:pointer;
+  transition:background .1s;
+  position:relative;
+  vertical-align:top;
+}
+.cal-cell:nth-child(7n){border-right:none}
+.cal-cell:hover{background:var(--gray-50)}
+.cal-cell.other-month .cal-date-num{color:var(--gray-400)}
+.cal-cell.today .cal-date-num{
+  background:var(--red);color:white;
+  border-radius:50%;width:24px;height:24px;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:600;
+}
+.cal-date-num{
+  font-size:12px;font-weight:500;color:var(--gray-800);
+  width:24px;height:24px;display:flex;align-items:center;justify-content:center;
+  margin-bottom:3px;
+}
+.cal-appt{
+  background:var(--blue-light);border-left:3px solid var(--blue);
+  border-radius:3px;padding:2px 5px;
+  font-size:11px;color:var(--blue);font-weight:500;
+  margin-bottom:2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+  cursor:pointer;transition:background .1s;
+}
+.cal-appt:hover{background:#D0E4FD}
+.cal-appt.more-tag{
+  background:var(--gray-100);color:var(--gray-600);
+  border-left-color:var(--gray-400);font-weight:400;
+}
+
+/* =============================================
+   APPOINTMENTS TABLE / DASHBOARD
+   ============================================= */
+#dashboard-section{
+  background:var(--white);
+  border:1px solid var(--gray-200);
+  border-radius:var(--radius-md);
+  overflow:hidden;
+}
+.section-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 18px;
+  border-bottom:1px solid var(--gray-200);
+}
+.section-title{font-size:14px;font-weight:600;color:var(--gray-900)}
+.appt-count{
+  font-size:12px;color:var(--gray-600);
+  background:var(--gray-100);padding:3px 8px;border-radius:12px;
+}
+.appt-table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+thead th{
+  background:var(--gray-50);
+  text-align:left;
+  padding:10px 14px;
+  font-size:12px;font-weight:600;color:var(--gray-600);
+  text-transform:uppercase;letter-spacing:.5px;
+  border-bottom:1px solid var(--gray-200);
+  white-space:nowrap;
+}
+tbody tr{border-bottom:1px solid var(--gray-100);transition:background .1s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:var(--gray-50)}
+tbody td{padding:12px 14px;font-size:13px;color:var(--gray-800);vertical-align:middle}
+.patient-cell{display:flex;align-items:center;gap:10px}
+.avatar{
+  width:32px;height:32px;border-radius:50%;
+  background:var(--blue-light);color:var(--blue);
+  font-size:12px;font-weight:600;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.patient-name{font-weight:500}
+.specialty-badge{
+  display:inline-block;
+  background:var(--green-light);color:var(--green);
+  font-size:11px;font-weight:500;
+  padding:3px 8px;border-radius:12px;
+  white-space:nowrap;
+}
+.action-btns{display:flex;gap:6px}
+.btn-edit,.btn-delete{
+  width:30px;height:30px;border-radius:6px;
+  display:flex;align-items:center;justify-content:center;
+  transition:background .15s;
+}
+.btn-edit{color:var(--blue);background:var(--blue-light)}
+.btn-edit:hover{background:#C5D9F8}
+.btn-delete{color:var(--red);background:var(--red-light)}
+.btn-delete:hover{background:#FCD0CE}
+.btn-edit svg,.btn-delete svg{width:14px;height:14px}
+.empty-state{
+  text-align:center;padding:48px 20px;color:var(--gray-600);
+}
+.empty-state svg{width:48px;height:48px;margin:0 auto 12px;display:block;color:var(--gray-300)}
+.empty-state p{font-size:14px}
+
+/* =============================================
+   MODAL / POPUP
+   ============================================= */
+#modal-overlay{
+  display:none;position:fixed;inset:0;
+  background:rgba(0,0,0,0.45);
+  z-index:1000;
+  align-items:center;justify-content:center;
+  padding:20px;
+}
+#modal-overlay.open{display:flex}
+#modal{
+  background:var(--white);
+  border-radius:var(--radius-lg);
+  width:100%;max-width:520px;
+  max-height:90vh;overflow-y:auto;
+  box-shadow:var(--shadow-lg);
+  animation:modalIn .2s ease;
+}
+@keyframes modalIn{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:18px 20px;border-bottom:1px solid var(--gray-200);
+  position:sticky;top:0;background:var(--white);z-index:1;
+  border-radius:var(--radius-lg) var(--radius-lg) 0 0;
+}
+.modal-title{font-size:15px;font-weight:600}
+.modal-close{
+  width:30px;height:30px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--gray-600);transition:background .15s;
+}
+.modal-close:hover{background:var(--gray-100)}
+.modal-close svg{width:16px;height:16px}
+.modal-body{padding:20px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-group.full-width{grid-column:1/-1}
+.form-label{font-size:12px;font-weight:600;color:var(--gray-700)}
+.form-label span{color:var(--red)}
+.form-input,.form-select,.form-textarea{
+  border:1px solid var(--gray-300);border-radius:var(--radius-sm);
+  padding:9px 12px;font-size:13.5px;color:var(--gray-900);
+  outline:none;transition:border .15s,box-shadow .15s;
+  background:white;width:100%;
+}
+.form-input:focus,.form-select:focus,.form-textarea:focus{
+  border-color:var(--blue);
+  box-shadow:0 0 0 3px rgba(26,115,232,.12);
+}
+.form-input.error,.form-select.error{border-color:var(--red);box-shadow:0 0 0 3px rgba(217,48,37,.10)}
+.error-msg{font-size:11px;color:var(--red);display:none}
+.error-msg.show{display:block}
+.form-textarea{resize:vertical;min-height:72px}
+.modal-footer{
+  display:flex;justify-content:flex-end;gap:10px;
+  padding:16px 20px;border-top:1px solid var(--gray-200);
+  position:sticky;bottom:0;background:var(--white);
+  border-radius:0 0 var(--radius-lg) var(--radius-lg);
+}
+.btn-cancel{
+  padding:9px 18px;border-radius:var(--radius-sm);
+  border:1px solid var(--gray-300);color:var(--gray-700);
+  font-size:13px;font-weight:500;transition:background .15s;
+}
+.btn-cancel:hover{background:var(--gray-100)}
+.btn-save{
+  padding:9px 20px;border-radius:var(--radius-sm);
+  background:var(--red);color:white;
+  font-size:13px;font-weight:600;transition:background .15s;
+}
+.btn-save:hover{background:#C1271F}
+
+/* =============================================
+   TOAST NOTIFICATIONS
+   ============================================= */
+#toast-container{position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+.toast{
+  background:var(--gray-900);color:white;
+  padding:12px 18px;border-radius:var(--radius-md);
+  font-size:13px;font-weight:500;
+  box-shadow:var(--shadow-md);
+  display:flex;align-items:center;gap:8px;
+  animation:toastIn .25s ease;
+  max-width:320px;
+}
+.toast.success{background:#1E7E56}
+.toast.error{background:#C5281F}
+@keyframes toastIn{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+
+/* =============================================
+   RESPONSIVE
+   ============================================= */
+@media(max-width:768px){
+  #sidebar{transform:translateX(-100%)}
+  #sidebar.open{transform:none}
+  #main{margin-left:0}
+  .hamburger{display:flex}
+  .form-grid{grid-template-columns:1fr}
+  .form-group.full-width{grid-column:1}
+  #content{padding:16px}
+  .cal-cell{min-height:60px}
+  .cal-appt{font-size:10px}
+  thead th:nth-child(4),tbody td:nth-child(4),
+  thead th:nth-child(5),tbody td:nth-child(5){display:none}
+  .filter-date{flex-wrap:wrap}
+}
+@media(max-width:480px){
+  .cal-cell{min-height:46px;padding:3px}
+  thead th:nth-child(3),tbody td:nth-child(3){display:none}
+  .btn-book span{display:none}
+  .cal-appt{display:none}
+  .cal-cell.has-appts::after{
+    content:attr(data-count);
+    display:block;
+    width:14px;height:14px;border-radius:50%;
+    background:var(--blue);color:white;
+    font-size:9px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;
+  }
+}
+#sidebar-overlay{
+  display:none;position:fixed;inset:0;background:rgba(0,0,0,0.3);z-index:190;
+}
+#sidebar-overlay.open{display:block}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <!-- Sidebar -->
+  <aside id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+      </div>
+      <div class="logo-text"><span>CAP</span>MINDS</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-item active" onclick="showView('calendar')">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM5 8V6h14v2H5z"/></svg>
+        Calendar
+      </div>
+      <div class="nav-item" onclick="showView('dashboard')">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+        Dashboard
+      </div>
+    </nav>
+  </aside>
+  <div id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+  <!-- Main -->
+  <div id="main">
+    <header id="header">
+      <button class="hamburger" onclick="toggleSidebar()" aria-label="Menu">
+        <span></span><span></span><span></span>
+      </button>
+      <div class="header-title" id="header-title">Calendar</div>
+      <button class="btn-book" onclick="openModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span>Book Appointment</span>
+      </button>
+    </header>
+
+    <div id="content">
+      <!-- Filters -->
+      <div id="filters">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+          <input type="text" id="search-patient" placeholder="Search patient name..." oninput="applyFilters()">
+        </div>
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+          <input type="text" id="search-doctor" placeholder="Search doctor name..." oninput="applyFilters()">
+        </div>
+        <div class="filter-date">
+          <label>From</label>
+          <input type="date" id="filter-from" onchange="applyFilters()">
+          <label>To</label>
+          <input type="date" id="filter-to" onchange="applyFilters()">
+        </div>
+        <button class="btn-clear-filter" onclick="clearFilters()">Clear</button>
+      </div>
+
+      <!-- Calendar Section -->
+      <div id="calendar-section">
+        <div class="cal-header">
+          <button class="cal-nav-btn" onclick="changeMonth(-1)" title="Previous">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+          </button>
+          <div class="cal-title" id="cal-title"></div>
+          <button class="btn-today" onclick="goToToday()">Today</button>
+          <button class="cal-nav-btn" onclick="changeMonth(1)" title="Next">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+          </button>
+        </div>
+        <div class="cal-days-header" id="cal-days-header"></div>
+        <div class="cal-grid" id="cal-grid"></div>
+      </div>
+
+      <!-- Dashboard / Appointment list -->
+      <div id="dashboard-section">
+        <div class="section-header">
+          <div class="section-title">Appointment Details</div>
+          <div class="appt-count" id="appt-count">0 appointments</div>
+        </div>
+        <div class="appt-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Patient</th>
+                <th>Doctor</th>
+                <th>Hospital</th>
+                <th>Specialty</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="appt-tbody"></tbody>
+          </table>
+          <div id="empty-state" class="empty-state" style="display:none">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/></svg>
+            <p>No appointments found.<br>Click <strong>+ Book Appointment</strong> to get started.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div id="modal-overlay" onclick="handleOverlayClick(event)">
+  <div id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Schedule Appointment</div>
+      <button class="modal-close" onclick="closeModal()" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <form id="appt-form" novalidate>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="f-patient">Patient Name <span>*</span></label>
+            <input class="form-input" type="text" id="f-patient" placeholder="e.g. John Smith">
+            <div class="error-msg" id="e-patient">Patient name is required.</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="f-doctor">Doctor Name <span>*</span></label>
+            <input class="form-input" type="text" id="f-doctor" placeholder="e.g. Dr. Sarah Lee">
+            <div class="error-msg" id="e-doctor">Doctor name is required.</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="f-hospital">Hospital Name <span>*</span></label>
+            <input class="form-input" type="text" id="f-hospital" placeholder="e.g. City General Hospital">
+            <div class="error-msg" id="e-hospital">Hospital name is required.</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="f-specialty">Specialty <span>*</span></label>
+            <select class="form-select" id="f-specialty">
+              <option value="">Select Specialty</option>
+              <option>Cardiology</option>
+              <option>Dermatology</option>
+              <option>Endocrinology</option>
+              <option>Gastroenterology</option>
+              <option>General Practice</option>
+              <option>Neurology</option>
+              <option>Oncology</option>
+              <option>Ophthalmology</option>
+              <option>Orthopedics</option>
+              <option>Pediatrics</option>
+              <option>Psychiatry</option>
+              <option>Pulmonology</option>
+              <option>Radiology</option>
+              <option>Urology</option>
+            </select>
+            <div class="error-msg" id="e-specialty">Please select a specialty.</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="f-date">Date <span>*</span></label>
+            <input class="form-input" type="date" id="f-date">
+            <div class="error-msg" id="e-date">Please select a date.</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="f-time">Time <span>*</span></label>
+            <input class="form-input" type="time" id="f-time">
+            <div class="error-msg" id="e-time">Please select a time.</div>
+          </div>
+          <div class="form-group full-width">
+            <label class="form-label" for="f-reason">Reason</label>
+            <textarea class="form-textarea" id="f-reason" placeholder="Briefly describe the reason for the appointment..."></textarea>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="saveAppointment()">Save Appointment</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div id="toast-container"></div>
+
+<script>
+// =============================================
+//  STATE
+// =============================================
+let appointments = JSON.parse(localStorage.getItem('cm_appts') || '[]');
+let filteredAppts = [...appointments];
+let editingId = null;
+let currentDate = new Date();
+let currentView = 'calendar'; // 'calendar' | 'dashboard'
+
+const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+// =============================================
+//  PERSISTENCE
+// =============================================
+function saveToStorage() {
+  localStorage.setItem('cm_appts', JSON.stringify(appointments));
+}
+
+// =============================================
+//  INIT
+// =============================================
+function init() {
+  renderDayHeaders();
+  renderCalendar();
+  applyFilters();
+}
+
+// =============================================
+//  SIDEBAR / NAVIGATION
+// =============================================
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebar-overlay').classList.toggle('open');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebar-overlay').classList.remove('open');
+}
+function showView(view) {
+  currentView = view;
+  const calSec = document.getElementById('calendar-section');
+  const dashSec = document.getElementById('dashboard-section');
+  document.querySelectorAll('.nav-item').forEach((el,i) => {
+    el.classList.toggle('active', (i===0 && view==='calendar')||(i===1 && view==='dashboard'));
+  });
+  document.getElementById('header-title').textContent = view === 'calendar' ? 'Calendar' : 'Practice Dashboard';
+  closeSidebar();
+}
+
+// =============================================
+//  CALENDAR
+// =============================================
+function renderDayHeaders() {
+  const container = document.getElementById('cal-days-header');
+  container.innerHTML = DAYS.map(d => `<div class="cal-day-name">${d}</div>`).join('');
+}
+
+function renderCalendar() {
+  const year = currentDate.getFullYear();
+  const month = currentDate.getMonth();
+  document.getElementById('cal-title').textContent = `${MONTHS[month]} ${year}`;
+
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month+1, 0).getDate();
+  const daysInPrevMonth = new Date(year, month, 0).getDate();
+
+  const today = new Date();
+  const todayStr = formatDate(today);
+
+  let cells = [];
+  // prev month cells
+  for (let i = firstDay - 1; i >= 0; i--) {
+    cells.push({day: daysInPrevMonth - i, month: month-1, year, other: true});
+  }
+  // current month
+  for (let d = 1; d <= daysInMonth; d++) {
+    cells.push({day: d, month, year, other: false});
+  }
+  // next month
+  let total = Math.ceil(cells.length / 7) * 7;
+  let next = 1;
+  while (cells.length < total) {
+    cells.push({day: next++, month: month+1, year, other: true});
+  }
+
+  const grid = document.getElementById('cal-grid');
+  grid.innerHTML = '';
+
+  cells.forEach(c => {
+    const dateObj = new Date(c.year, c.month, c.day);
+    const dateStr = formatDate(dateObj);
+    const isToday = dateStr === todayStr;
+    const dayAppts = filteredAppts.filter(a => a.date === dateStr);
+
+    const cell = document.createElement('div');
+    cell.className = 'cal-cell' + (c.other ? ' other-month' : '') + (isToday ? ' today' : '');
+    if (dayAppts.length > 0) {
+      cell.classList.add('has-appts');
+      cell.setAttribute('data-count', dayAppts.length);
+    }
+    cell.onclick = () => { if (!c.other) openModalOnDate(dateStr); };
+
+    const numDiv = document.createElement('div');
+    numDiv.className = 'cal-date-num';
+    numDiv.textContent = c.day;
+    cell.appendChild(numDiv);
+
+    // Show up to 2 appointments, then "+N more"
+    const maxShow = 2;
+    dayAppts.slice(0, maxShow).forEach(a => {
+      const tag = document.createElement('div');
+      tag.className = 'cal-appt';
+      tag.textContent = `${formatTime12(a.time)} ${a.patient}`;
+      tag.title = `${a.patient} – Dr. ${a.doctor}\n${a.time}`;
+      tag.onclick = (e) => { e.stopPropagation(); openEditModal(a.id); };
+      cell.appendChild(tag);
+    });
+    if (dayAppts.length > maxShow) {
+      const more = document.createElement('div');
+      more.className = 'cal-appt more-tag';
+      more.textContent = `+${dayAppts.length - maxShow} more`;
+      cell.appendChild(more);
+    }
+
+    grid.appendChild(cell);
+  });
+}
+
+function changeMonth(dir) {
+  currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + dir, 1);
+  renderCalendar();
+}
+function goToToday() {
+  currentDate = new Date();
+  renderCalendar();
+}
+
+// =============================================
+//  APPOINTMENT TABLE
+// =============================================
+function renderTable() {
+  const tbody = document.getElementById('appt-tbody');
+  const empty = document.getElementById('empty-state');
+  const count = document.getElementById('appt-count');
+
+  count.textContent = `${filteredAppts.length} appointment${filteredAppts.length !== 1 ? 's' : ''}`;
+
+  if (filteredAppts.length === 0) {
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  // Sort by date desc
+  const sorted = [...filteredAppts].sort((a,b) => {
+    if (a.date !== b.date) return a.date > b.date ? 1 : -1;
+    return a.time > b.time ? 1 : -1;
+  });
+
+  tbody.innerHTML = sorted.map(a => {
+    const initials = a.patient.split(' ').map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
+    const dispDate = formatDisplayDate(a.date);
+    return `
+    <tr>
+      <td><div class="patient-cell"><div class="avatar">${initials}</div><div class="patient-name">${esc(a.patient)}</div></div></td>
+      <td>${esc(a.doctor)}</td>
+      <td>${esc(a.hospital)}</td>
+      <td><span class="specialty-badge">${esc(a.specialty)}</span></td>
+      <td>${dispDate}</td>
+      <td>${formatTime12(a.time)}</td>
+      <td>
+        <div class="action-btns">
+          <button class="btn-edit" onclick="openEditModal('${a.id}')" title="Edit">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+          </button>
+          <button class="btn-delete" onclick="deleteAppointment('${a.id}')" title="Delete">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+          </button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// =============================================
+//  FILTERS
+// =============================================
+function applyFilters() {
+  const patient = document.getElementById('search-patient').value.trim().toLowerCase();
+  const doctor = document.getElementById('search-doctor').value.trim().toLowerCase();
+  const from = document.getElementById('filter-from').value;
+  const to = document.getElementById('filter-to').value;
+
+  filteredAppts = appointments.filter(a => {
+    if (patient && !a.patient.toLowerCase().includes(patient)) return false;
+    if (doctor && !a.doctor.toLowerCase().includes(doctor)) return false;
+    if (from && a.date < from) return false;
+    if (to && a.date > to) return false;
+    return true;
+  });
+
+  renderCalendar();
+  renderTable();
+}
+
+function clearFilters() {
+  document.getElementById('search-patient').value = '';
+  document.getElementById('search-doctor').value = '';
+  document.getElementById('filter-from').value = '';
+  document.getElementById('filter-to').value = '';
+  applyFilters();
+}
+
+// =============================================
+//  MODAL
+// =============================================
+function openModal() {
+  editingId = null;
+  document.getElementById('modal-title').textContent = 'Schedule Appointment';
+  resetForm();
+  document.getElementById('modal-overlay').classList.add('open');
+  document.getElementById('f-patient').focus();
+}
+
+function openModalOnDate(dateStr) {
+  openModal();
+  document.getElementById('f-date').value = dateStr;
+}
+
+function openEditModal(id) {
+  const appt = appointments.find(a => a.id === id);
+  if (!appt) return;
+  editingId = id;
+  document.getElementById('modal-title').textContent = 'Edit Appointment';
+  resetForm();
+
+  document.getElementById('f-patient').value = appt.patient;
+  document.getElementById('f-doctor').value = appt.doctor;
+  document.getElementById('f-hospital').value = appt.hospital;
+  document.getElementById('f-specialty').value = appt.specialty;
+  document.getElementById('f-date').value = appt.date;
+  document.getElementById('f-time').value = appt.time;
+  document.getElementById('f-reason').value = appt.reason || '';
+
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  resetForm();
+}
+
+function handleOverlayClick(e) {
+  if (e.target === document.getElementById('modal-overlay')) closeModal();
+}
+
+function resetForm() {
+  document.getElementById('appt-form').reset();
+  ['patient','doctor','hospital','specialty','date','time'].forEach(f => {
+    document.getElementById('f-'+f).classList.remove('error');
+    document.getElementById('e-'+f).classList.remove('show');
+  });
+}
+
+// =============================================
+//  SAVE / VALIDATE
+// =============================================
+function saveAppointment() {
+  const fields = [
+    {id:'f-patient', err:'e-patient', msg:'Patient name is required.'},
+    {id:'f-doctor',  err:'e-doctor',  msg:'Doctor name is required.'},
+    {id:'f-hospital',err:'e-hospital',msg:'Hospital name is required.'},
+    {id:'f-specialty',err:'e-specialty',msg:'Please select a specialty.'},
+    {id:'f-date',    err:'e-date',    msg:'Please select a date.'},
+    {id:'f-time',    err:'e-time',    msg:'Please select a time.'},
+  ];
+
+  let valid = true;
+  fields.forEach(f => {
+    const el = document.getElementById(f.id);
+    const errEl = document.getElementById(f.err);
+    if (!el.value.trim()) {
+      el.classList.add('error');
+      errEl.textContent = f.msg;
+      errEl.classList.add('show');
+      valid = false;
+    } else {
+      el.classList.remove('error');
+      errEl.classList.remove('show');
+    }
+  });
+
+  if (!valid) {
+    showToast('Please fill in all required fields.', 'error');
+    return;
+  }
+
+  const apptData = {
+    id: editingId || generateId(),
+    patient:   document.getElementById('f-patient').value.trim(),
+    doctor:    document.getElementById('f-doctor').value.trim(),
+    hospital:  document.getElementById('f-hospital').value.trim(),
+    specialty: document.getElementById('f-specialty').value,
+    date:      document.getElementById('f-date').value,
+    time:      document.getElementById('f-time').value,
+    reason:    document.getElementById('f-reason').value.trim(),
+    createdAt: editingId ? (appointments.find(a=>a.id===editingId)||{}).createdAt : Date.now(),
+  };
+
+  if (editingId) {
+    const idx = appointments.findIndex(a => a.id === editingId);
+    if (idx > -1) appointments[idx] = apptData;
+    showToast('Appointment updated successfully!', 'success');
+  } else {
+    appointments.push(apptData);
+    showToast('Appointment booked successfully!', 'success');
+  }
+
+  saveToStorage();
+  closeModal();
+  applyFilters();
+}
+
+// =============================================
+//  DELETE
+// =============================================
+function deleteAppointment(id) {
+  if (!confirm('Are you sure you want to delete this appointment?')) return;
+  appointments = appointments.filter(a => a.id !== id);
+  saveToStorage();
+  applyFilters();
+  showToast('Appointment deleted.', 'success');
+}
+
+// =============================================
+//  TOAST
+// =============================================
+function showToast(msg, type='') {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = 'toast ' + type;
+
+  const icon = type === 'success'
+    ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg>`
+    : `<svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>`;
+
+  toast.innerHTML = icon + msg;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateY(8px)';
+    toast.style.transition = 'opacity .2s,transform .2s';
+    setTimeout(() => toast.remove(), 250);
+  }, 3000);
+}
+
+// =============================================
+//  HELPERS
+// =============================================
+function generateId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+}
+
+function formatDate(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth()+1).padStart(2,'0');
+  const day = String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+
+function formatDisplayDate(str) {
+  if (!str) return '';
+  const [y,m,d] = str.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+function formatTime12(t) {
+  if (!t) return '';
+  let [h,min] = t.split(':').map(Number);
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  return `${h}:${String(min).padStart(2,'0')} ${ampm}`;
+}
+
+function esc(str) {
+  return String(str)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+
+// Keyboard: Escape closes modal
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+});
+
+// =============================================
+//  BOOT
+// =============================================
+init();
+</script>
+</body>
+</html>
